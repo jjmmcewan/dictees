@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes dictées — FLA 7</title>
+<meta name="theme-color" content="#1d2b78">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1530);--ink:light-dark(#141a33,#eef0fa);--soft:light-dark(#5a6180,#a9b0cf);--deep:light-dark(#1d2b78,#25348f);--line:light-dark(#dfe3f2,#2a3360);--card:light-dark(#f4f6fd,#161e42);--hi:#ffd23f;--hiInk:#1a1400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);color:#fff;padding:28px 0 22px}
+header h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
+header p{margin:8px 0 0;color:#cfd6ff;max-width:60ch}
+.list{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.list button{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);color:#fff;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer;text-align:start}
+.list button b{display:block;font-size:13px;color:#cfd6ff;font-weight:400}
+.list button[aria-pressed=true]{background:var(--hi);border-color:var(--hi);color:var(--hiInk)}
+.list button[aria-pressed=true] b{color:#5a4a00}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Mes dictées</h1>
+    <p>Choisis ta dictée. Écoute un groupe de mots, écris-le, puis passe au suivant. Tu peux réécouter autant de fois que tu veux.</p>
+    <div class="list" id="list" role="group" aria-label="Choisir une dictée"></div>
+  </div>
+</header>
+
+<style>
+main{padding:28px 0 40px}
+.dt{font-size:clamp(24px,4vw,32px);line-height:1.1;margin:0 0 4px}
+.where{color:var(--soft);margin:0 0 18px;font-size:16px}
+.player{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;background:var(--card);border-radius:20px;padding:22px}
+.stage{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.play{width:132px;height:132px;border-radius:50%;border:0;background:var(--deep);color:#fff;cursor:pointer;display:grid;place-items:center;flex:none;box-shadow:0 6px 0 light-dark(#0f1a52,#0a1040)}
+.play:active{transform:translateY(3px);box-shadow:0 3px 0 light-dark(#0f1a52,#0a1040)}
+.play.on{background:var(--hi);color:var(--hiInk)}
+.play svg{width:56px;height:56px}
+.big{font-size:clamp(28px,6vw,44px);font-weight:700;line-height:1.05}
+.big small{display:block;font-size:17px;font-weight:400;color:var(--soft);margin-top:6px}
+.nav{display:flex;gap:10px;flex-wrap:wrap}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
+.btn:hover{border-color:var(--deep)}
+.btn.main{background:var(--deep);border-color:var(--deep);color:#fff}
+.btn[disabled]{opacity:.4;cursor:default}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dots button{min-width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
+.dots button.cur{background:var(--hi);border-color:var(--hi);color:var(--hiInk)}
+.dots button.done{border-color:var(--deep)}
+.groups{display:flex;gap:6px;flex-wrap:wrap}
+.groups span{height:10px;flex:1 1 24px;max-width:60px;border-radius:5px;background:var(--line)}
+.groups span.done{background:var(--deep)}
+.groups span.cur{background:var(--hi)}
+</style>
+<main class="wrap" id="app">
+  <h2 class="dt" id="dt"></h2>
+  <p class="where" id="where"></p>
+
+  <section class="player" aria-label="Lecteur">
+    <div class="stage">
+      <button class="play" id="play" aria-label="Écouter le groupe de mots">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+      </button>
+      <div class="big" id="big"></div>
+    </div>
+    <div class="groups" id="groups" aria-hidden="true"></div>
+    <div class="nav">
+      <button class="btn" id="prev">← Groupe précédent</button>
+      <button class="btn main" id="next">Groupe suivant →</button>
+      <button class="btn" id="phrase">Réécouter toute la phrase</button>
+    </div>
+    <div>
+      <p class="where" style="margin:0 0 8px">Aller à une phrase</p>
+      <div class="dots" id="dots"></div>
+    </div>
+  </section>
+
+<style>
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px}
+.box{border:2px solid var(--line);border-radius:16px;padding:16px}
+.box h3{margin:0 0 10px;font-size:18px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff;font-weight:700}
+select{width:100%;min-height:44px;font-size:16px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:6px 10px}
+.warn{background:var(--hi);color:var(--hiInk);border-radius:12px;padding:12px 14px;margin:0 0 18px;display:none}
+.reveal{margin-top:22px}
+.text{margin-top:14px;font-size:20px;line-height:1.8;background:var(--card);border-radius:16px;padding:18px 20px;display:none}
+.text h4{margin:0 0 8px;font-size:22px}
+.text mark{background:var(--hi);color:var(--hiInk);border-radius:4px;padding:0 2px}
+.ask{display:none;margin-top:10px;gap:10px;flex-wrap:wrap;align-items:center}
+.tip{color:var(--soft);font-size:15px;margin-top:26px}
+kbd{border:1px solid var(--line);border-radius:5px;padding:0 6px;font:inherit;font-size:14px}
+</style>
+  <div class="tools">
+    <div class="box">
+      <h3>Vitesse</h3>
+      <div class="seg" id="speed" role="group" aria-label="Vitesse">
+        <button data-r="0.65">Très lente</button>
+        <button data-r="0.8">Lente</button>
+        <button data-r="0.95">Normale</button>
+      </div>
+    </div>
+    <div class="box">
+      <h3>Voix</h3>
+      <select id="voice" aria-label="Choisir la voix"></select>
+    </div>
+    <div class="box">
+      <h3>Relecture</h3>
+      <button class="btn" id="all" style="width:100%">Écouter toute la dictée</button>
+    </div>
+  </div>
+
+  <div class="reveal">
+    <p class="warn" id="warn"></p>
+    <button class="btn" id="show">Afficher le texte pour me corriger</button>
+    <div class="ask" id="ask">
+      <span>As-tu fini d'écrire et de te relire?</span>
+      <button class="btn main" id="yes">Oui, afficher</button>
+      <button class="btn" id="no">Pas encore</button>
+    </div>
+    <div class="text" id="text" aria-live="polite"></div>
+  </div>
+
+  <p class="tip">Raccourcis : <kbd>Espace</kbd> écouter · <kbd>→</kbd> suivant · <kbd>←</kbd> précédent. Pour la meilleure voix, utilise Microsoft Edge ou Chrome.</p>
+</main>
+
+<script src="dictees.js"></script>
+<script>
+{
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shown = g => Array.isArray(g) ? g[0] : g;
+const said = g => Array.isArray(g) ? g[1] : g;
+// Ponctuation dite à voix haute
+const spoken = g => said(g).replace(/\s*,/g, ', virgule,').replace(/\s*\.\s*$/, ', point.').replace(/\s*!\s*$/, ', point d’exclamation.').replace(/\s*\?\s*$/, ', point d’interrogation.');
+
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let d = DICTEES[0], s = 0, g = 0, rate = parseFloat(store.get('rate')) || 0.8, voice = null, voices = [];
+// s = 0 : le titre ; s >= 1 : phrases
+const sentences = () => [[d.titre], ...d.phrases];
+
+const synth = window.speechSynthesis;
+if (!synth) { $('warn').style.display = 'block'; $('warn').textContent = 'Cet appareil ne peut pas lire le texte à voix haute. Essaie avec Microsoft Edge ou Chrome sur un ordinateur.'; }
+
+function loadVoices(){
+  if (!synth) return;
+  voices = synth.getVoices().filter(v => /^fr/i.test(v.lang));
+  const rank = v => (/fr[-_]CA/i.test(v.lang) ? 0 : 2) + (/natural|online|neural/i.test(v.name) ? 0 : 1);
+  voices.sort((a,b) => rank(a) - rank(b));
+  const saved = store.get('voice');
+  voice = voices.find(v => v.name === saved) || voices[0] || null;
+  $('voice').innerHTML = voices.length
+    ? voices.map((v,i) => `<option value="${i}"${v===voice?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')
+    : '<option>Aucune voix française trouvée</option>';
+  const w = $('warn');
+  if (!voices.length && synth.getVoices().length) { w.style.display='block'; w.textContent='Aucune voix française n’est installée sur cet appareil. Essaie avec Microsoft Edge, ou demande à ton enseignant.'; }
+  else if (voices.length) w.style.display='none';
+}
+if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
+
+function say(texts, onEnd){
+  if (!synth) return;
+  synth.cancel();
+  $('play').classList.add('on');
+  texts.forEach((t, i) => {
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = voice ? voice.lang : 'fr-CA';
+    if (voice) u.voice = voice;
+    u.rate = rate;
+    if (i === texts.length - 1) u.onend = u.onerror = () => { $('play').classList.remove('on'); onEnd && onEnd(); };
+    synth.speak(u);
+  });
+}
+
+function render(){
+  const S = sentences(), cur = S[s];
+  $('dt').textContent = `Dictée ${d.num} — ${d.titre}`;
+  $('where').textContent = s === 0 ? 'On commence par le titre.' : `Phrase ${s} sur ${S.length - 1}`;
+  $('big').innerHTML = s === 0
+    ? `Le titre<small>Écoute, puis écris le titre.</small>`
+    : `Groupe ${g + 1} sur ${cur.length}<small>Phrase ${s} · écoute, puis écris.</small>`;
+  $('groups').innerHTML = cur.map((_, i) => `<span class="${i < g ? 'done' : i === g ? 'cur' : ''}"></span>`).join('');
+  $('dots').innerHTML = S.map((_, i) => `<button data-s="${i}" class="${i === s ? 'cur' : i < s ? 'done' : ''}" aria-label="${i === 0 ? 'Titre' : 'Phrase ' + i}">${i === 0 ? 'T' : i}</button>`).join('');
+  const last = s === S.length - 1 && g === cur.length - 1;
+  $('next').disabled = last;
+  $('next').textContent = last ? 'Fin de la dictée' : (g === cur.length - 1 ? 'Phrase suivante →' : 'Groupe suivant →');
+  $('prev').disabled = s === 0 && g === 0;
+  $('phrase').style.display = s === 0 ? 'none' : '';
+  document.querySelectorAll('#list button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === d.id));
+  document.querySelectorAll('#speed button').forEach(b => b.setAttribute('aria-pressed', parseFloat(b.dataset.r) === rate));
+  if ($('text').style.display === 'block') showText();
+}
+
+function playCurrent(){
+  const grp = sentences()[s][g];
+  say([s === 0 ? said(grp) : spoken(grp)]);
+}
+function step(dir){
+  const S = sentences();
+  if (dir > 0) {
+    if (g < S[s].length - 1) g++;
+    else if (s < S.length - 1) { s++; g = 0; }
+    else return;
+  } else {
+    if (g > 0) g--;
+    else if (s > 0) { s--; g = S[s].length - 1; }
+    else return;
+  }
+  render(); playCurrent();
+}
+function choose(id, play){
+  d = DICTEES.find(x => x.id === id) || DICTEES[0];
+  s = 0; g = 0;
+  $('text').style.display = 'none'; $('ask').style.display = 'none'; $('show').style.display = '';
+  if (synth) synth.cancel();
+  $('play').classList.remove('on');
+  render();
+}
+function showText(){
+  $('text').innerHTML = `<h4>${esc(d.titre)}</h4>` + d.phrases.map(p => p.map(x => esc(shown(x))).join(' ')).join(' ');
+  $('text').style.display = 'block';
+}
+
+$('list').innerHTML = DICTEES.map(x => `<button data-id="${x.id}" aria-pressed="false"><b>Dictée ${x.num}</b>${esc(x.titre)}</button>`).join('');
+$('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { history.replaceState(null, '', '#' + b.dataset.id); choose(b.dataset.id); } });
+$('play').addEventListener('click', playCurrent);
+$('next').addEventListener('click', () => step(1));
+$('prev').addEventListener('click', () => step(-1));
+$('phrase').addEventListener('click', () => say(sentences()[s].map(spoken)));
+$('dots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { s = +b.dataset.s; g = 0; render(); playCurrent(); } });
+$('speed').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { rate = parseFloat(b.dataset.r); store.set('rate', rate); render(); } });
+$('voice').addEventListener('change', e => { voice = voices[+e.target.value] || null; if (voice) store.set('voice', voice.name); say(['Bonjour! Voici ma voix.']); });
+$('all').addEventListener('click', () => say([d.titre, ...d.phrases.map(p => p.map(spoken).join(' '))]));
+$('show').addEventListener('click', () => { $('show').style.display = 'none'; $('ask').style.display = 'flex'; });
+$('no').addEventListener('click', () => { $('ask').style.display = 'none'; $('show').style.display = ''; });
+$('yes').addEventListener('click', () => { $('ask').style.display = 'none'; showText(); });
+document.addEventListener('keydown', e => {
+  if (e.target.closest('select')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+  else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); playCurrent(); }
+});
+window.addEventListener('hashchange', () => choose(location.hash.slice(1)));
+
+choose(location.hash.slice(1) || DICTEES[DICTEES.length - 1].id);
+}
+</script>
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
+</body>
+</html>
